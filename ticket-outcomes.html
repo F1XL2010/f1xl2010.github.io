@@ -47,10 +47,12 @@
   .mobile-menu a{display:block;padding:10px 24px;color:var(--text-muted);text-decoration:none;font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;}
   .mobile-menu a:hover{color:var(--text);}
   @media(max-width:900px){.nav-links{display:none;}.nav-hamburger{display:flex;}}/* PAGE HEADER */
-  .page-header{background:var(--dark);border-bottom:1px solid var(--border);padding:24px;}
+  .page-header{background:var(--dark);border-bottom:1px solid var(--border);padding:24px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;}
   .page-eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2.5px;color:var(--teal);text-transform:uppercase;font-weight:600;margin-bottom:4px;}
   .page-title{font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:700;text-transform:uppercase;line-height:1;}
   .page-meta{font-size:13px;color:var(--text-muted);margin-top:6px;}
+  .submit-ticket-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:4px;background:var(--green);color:#111816;font-weight:600;text-decoration:none;}
+  .submit-ticket-link:hover,.submit-ticket-link:focus-visible{text-decoration:underline;}
 
   /* FILTERS */
   .filters{padding:16px 24px;display:flex;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--dark2);}
@@ -208,9 +210,12 @@
 </div>
 
 <div class="page-header">
-  <div class="page-eyebrow">F1XL</div>
-  <div class="page-title">Ticket Outcomes</div>
-  <div class="page-meta" id="page-meta">Loading...</div>
+  <div>
+    <div class="page-eyebrow">F1XL</div>
+    <div class="page-title">Ticket Outcomes</div>
+    <div class="page-meta" id="page-meta">Loading...</div>
+  </div>
+  <a class="submit-ticket-link" href="submit-ticket.html">Submit a ticket</a>
 </div>
 
 <div class="filters" id="filters" style="display:none;">
