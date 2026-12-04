@@ -37,17 +37,15 @@
     });
   }
   function render(){
-    const query=el('faq-search').value.toLowerCase().trim(),list=el('faq-content'),nav=el('faq-sections');list.replaceChildren();nav.replaceChildren();
-    const filtered=entries.filter(e=>!query||[e.category,e.question,e.answer].join(' ').toLowerCase().includes(query)),groups=new Map();
-    filtered.forEach(e=>{if(!groups.has(e.category))groups.set(e.category,[]);groups.get(e.category).push(e);});
+    const list=el('faq-content'),nav=el('faq-sections'),groups=new Map();list.replaceChildren();nav.replaceChildren();
+    entries.forEach(e=>{if(!groups.has(e.category))groups.set(e.category,[]);groups.get(e.category).push(e);});
     let n=0;
     groups.forEach((items,category)=>{
       const section=document.createElement('section');section.className='faq-section';section.id='faq-section-'+(++n);const h=document.createElement('h2');h.textContent=category;section.append(h);
       const jump=document.createElement('a');jump.href='#'+section.id;jump.textContent=category;nav.append(jump);
-      items.forEach(e=>{const details=document.createElement('details');details.className='faq-question';const summary=document.createElement('summary');summary.textContent=e.question;const answer=document.createElement('div');answer.className='faq-answer';appendAnswer(answer,e.answer);details.append(summary,answer);if(query)details.open=true;section.append(details);});list.append(section);
+      items.forEach(e=>{const details=document.createElement('details');details.className='faq-question';const summary=document.createElement('summary');summary.textContent=e.question;const answer=document.createElement('div');answer.className='faq-answer';appendAnswer(answer,e.answer);details.append(summary,answer);section.append(details);});list.append(section);
     });
-    el('faq-empty').hidden=!!filtered.length;el('faq-empty').textContent=entries.length?'No questions match. Try a different word, or clear your search.':'Questions and answers will appear here soon.';
-    el('faq-count').textContent=query?filtered.length+' matching question'+(filtered.length===1?'':'s'):'';
+    el('faq-empty').hidden=!!entries.length;el('faq-empty').textContent='Questions and answers will appear here soon.';
   }
   async function load(){
     const current=++request;el('faq-status').textContent='Loading questions…';el('faq-retry').hidden=true;
@@ -57,8 +55,8 @@
       const response=await fetch('https://docs.google.com/spreadsheets/d/'+id+'/export?format=csv&gid='+gid+'&t='+Date.now(),{cache:'no-store'});
       if(!response.ok)throw Error('The FAQ source returned HTTP '+response.status);
       const text=await response.text();if(/^\s*</.test(text))throw Error('The FAQ source is not available.');
-      const loaded=parse(text);if(current!==request)return;entries=loaded;el('faq-status').textContent='';el('faq-search').disabled=false;render();
+      const loaded=parse(text);if(current!==request)return;entries=loaded;el('faq-status').textContent='';render();
     }catch(error){if(current!==request)return;el('faq-status').textContent='The FAQ could not load. Please try again.';el('faq-retry').hidden=false;console.warn('FAQ:',error.message);}
   }
-  el('faq-search').addEventListener('input',render);el('faq-retry').addEventListener('click',()=>location.reload());load();
+  el('faq-retry').addEventListener('click',()=>location.reload());load();
 })();
