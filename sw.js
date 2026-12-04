@@ -1,6 +1,6 @@
 // F1XL Service Worker
 // VERSION is injected automatically by GitHub Actions on each deploy
-const VERSION = '42f6deca6170';
+const VERSION = '267bd9809dcf';
 const CACHE_NAME = `f1xl-shell-${VERSION}`;
 
 // Files to cache — the app shell only, never data
