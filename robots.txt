@@ -1,6 +1,5 @@
 User-agent: *
 Disallow: /smgenerators.html
-
 # Public pages, including FAQ, remain crawlable.
 # Excluded source folders are not public administration interfaces.
 Disallow: /admin-app/
