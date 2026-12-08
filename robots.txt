@@ -1,4 +1,12 @@
 User-agent: *
 Disallow: /smgenerators.html
 
+# Public pages, including FAQ, remain crawlable.
+# Excluded source folders are not public administration interfaces.
+Disallow: /admin-app/
+Disallow: /tools/
+Disallow: /scripts/
+Disallow: /outputs/
+Disallow: /docs/handover/
+
 Sitemap: https://www.f1xl.co.uk/sitemap.xml

@@ -1,0 +1,76 @@
+name: Publish FAQ from Portal
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: Request a Pages build even if the published FAQ is current
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches: [main]
+    paths:
+      - 'faq.html'
+      - 'faq.js'
+      - 'scripts/publish-faq.mjs'
+      - '.github/workflows/f1xl-faq.yml'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: f1xl-faq-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Refresh only public FAQ HTML and its sitemap date
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            # This is the disposable Actions checkout, never a user's workspace.
+            git fetch origin main
+            git reset --hard origin/main
+            node scripts/publish-faq.mjs
+            if git diff --quiet -- faq.html sitemap.xml; then break; fi
+            git add -- faq.html sitemap.xml
+            git commit -m 'Publish latest FAQ answers and accurate modification date'
+            if git push origin HEAD:main; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+          done
+      - name: Request publication when the crawlable page is out of date
+        uses: actions/github-script@v7
+        env:
+          FORCE_FAQ_BUILD: ${{ inputs.force_build || false }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const html = fs.readFileSync('faq.html', 'utf8');
+            const marker = html.match(/<meta name="f1xl-faq-sha256" content="[a-f0-9]{64}">/)?.[0];
+            if (!marker) throw Error('The generated FAQ fingerprint is missing.');
+            let current = false;
+            try {
+              const response = await fetch('https://f1xl.co.uk/faq.html?faq-check='+Date.now(), {signal: AbortSignal.timeout(20000), cache: 'no-store'});
+              current = response.ok && (await response.text()).includes(marker);
+            } catch (_) {}
+            if (current && process.env.FORCE_FAQ_BUILD !== 'true') {
+              core.info('Published FAQ already matches the source. No rebuild needed.');
+              return;
+            }
+            // GITHUB_TOKEN commits do not automatically rebuild branch-based
+            // Pages sites. Explicitly request the existing build, preserving its
+            // source branch, domain, Jekyll settings and private-file exclusions.
+            await github.rest.repos.requestPagesBuild({...context.repo});
+            core.info('Requested the existing GitHub Pages build.');

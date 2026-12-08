@@ -32,6 +32,7 @@
   </url>
   <url>
     <loc>https://www.f1xl.co.uk/applications.html</loc>
+    <lastmod>2026-12-08T10:11:28.091Z</lastmod>
     <priority>0.9</priority>
     <changefreq>monthly</changefreq>
   </url>
@@ -90,5 +91,5 @@
     <priority>0.4</priority>
     <changefreq>yearly</changefreq>
   </url>
-  <url><loc>https://www.f1xl.co.uk/faq.html</loc><priority>0.8</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://f1xl.co.uk/faq.html</loc><lastmod>2026-12-08T10:11:40.218Z</lastmod><priority>0.8</priority><changefreq>monthly</changefreq></url>
 </urlset>
