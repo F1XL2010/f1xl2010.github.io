@@ -280,16 +280,15 @@ let sessionColumn = -1;
 let caseIdColumn = -1;
 
 async function loadTickets() {
-  try{const cfg=await loadConfig();if(!cfg.active_test_season||cfg.test_tickets_ready!=='yes'){document.getElementById('content').textContent='Season '+cfg.active_test_season+' tickets are not connected yet.';return;}}catch(e){document.getElementById('content').textContent='Website configuration could not be loaded.';return;}
   try {
-    // Load sheet ID and GID from config if available
-    const [cfgSheet, cfgGid] = await Promise.all([
-      getConfigValue('ticket_outcomes_sheet'),
-      getConfigValue('ticket_outcomes_gid')
-    ]);
-    if (!cfgSheet || !cfgGid) throw new Error('The ticket feed is not connected.');
-    if (cfgSheet) SHEET_ID = cfgSheet;
-    if (cfgGid) GID = cfgGid;
+    // The shared Website Export retains the previous seasons when the new one opens.
+    const cfg=await loadConfig();
+    const active=Number(cfg.active_test_season)||0;
+    const completed=Number(cfg.latest_completed_test_season)||0;
+    const ready=cfg.test_tickets_ready==='yes';
+    SHEET_ID=cfg.ticket_outcomes_sheet;
+    GID=cfg.ticket_outcomes_gid;
+    if (!SHEET_ID || !GID) throw new Error('The ticket feed is not connected.');
 
     const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}&_=${Date.now()}`;
     const res = await fetch(url);
@@ -313,10 +312,20 @@ async function loadTickets() {
       const ticketNum = (row[COLS.ticketNum] || '').trim();
       const driver = (row[COLS.submitter] || '').trim();
       if (!race || !driver) continue;
+      const tag=race.match(/^S(\d+(?:\.5)?)(?![\d.])/i);
+      const season=tag?Number(tag[1]):0;
+      // A pending current-season connection must never hide published history.
+      const past=season>0 && (active ? season<active : season<=completed);
+      if (!past && !(active && ready && season===active)) continue;
       if (ticketNum && isNaN(parseInt(ticketNum))) continue;
       allTickets.push(row.map(value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))));
     }
 
+    if (!allTickets.length) {
+      document.getElementById('page-meta').textContent='No published decisions';
+      document.getElementById('content').textContent='No ticket outcomes have been published yet.';
+      return;
+    }
     document.getElementById('filters').style.display = 'flex';
 
     // Build division buttons dynamically
@@ -352,7 +361,8 @@ async function loadTickets() {
     renderTickets();
 
   } catch(e) {
-    document.getElementById('content').innerHTML = `<div class="loading-msg">Could not load ticket data: ${e.message}</div>`;
+    document.getElementById('page-meta').textContent='Ticket outcomes unavailable';
+    document.getElementById('content').textContent='Could not load ticket data. Please try again.';
     console.error(e);
   }
 }
@@ -529,7 +539,7 @@ function renderTickets() {
   const bySeasonRace = {};
   filtered.forEach(row => {
     const race = (row[COLS.race] || '').trim();
-    const match = race.match(/^S(\d+)/i);
+    const match = race.match(/^S(\d+(?:\.5)?)/i);
     const season = match ? `Season ${match[1]}` : 'Other';
     if (!bySeasonRace[season]) { bySeasonRace[season] = { raceOrder: [], byRace: {} }; seasonOrder.push(season); }
     const s = bySeasonRace[season];
@@ -538,7 +548,7 @@ function renderTickets() {
   });
 
   // Most recent season first; within each season most recent race first
-  seasonOrder.reverse();
+  seasonOrder.sort((a,b)=>Number(b.slice(7))-Number(a.slice(7)));
   seasonOrder.forEach(s => bySeasonRace[s].raceOrder.reverse());
 
   let html = '';

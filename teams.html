@@ -181,6 +181,7 @@
   <span style="font-size:12px;color:rgba(255,255,255,0.65);">🏆 Division Driver Champion</span>
   <span style="font-size:12px;color:rgba(255,255,255,0.65);">🪙 Division Constructor Champion</span>
 </div>
+<div id="badge-status" role="status" class="page-meta" style="padding:4px 24px" hidden></div>
 <div id="teams-content"><div class="loading-msg">Loading...</div></div>
 <section class="movement-panel" id="driver-movements" hidden aria-live="polite"></section>
 <footer>
@@ -191,6 +192,7 @@
   <div class="footer-text">f1xl.co.uk</div>
 </footer>
 <script src="config.js?v=launch-proposal-20261105-r4"></script>
+<script src="honours-data.js?v=launch-proposal-20261105-r4"></script>
 <script src="driver-movements.js?v=launch-proposal-20261105-r4"></script>
 <script>
 const CROWN = '👑';   // Team Principal champion
@@ -580,6 +582,63 @@ function applyHistoricalAwards(divisions, reference){
   }));
 }
 
+
+let registryRequest;
+function loadTeamHonours(){
+  if(!registryRequest)registryRequest=historyLoadPublic().catch(error=>{registryRequest=null;throw error;});
+  return registryRequest;
+}
+
+function applyConfirmedBadges(divisions,season,feed){
+  const champions=feed.honours.filter(a=>a.season===season&&a.result==='Champion');
+  const names=new Map();
+  function remember(value,id){
+    const name=teamKey(value);
+    if(!name||!id)return;
+    if(!names.has(name))names.set(name,new Set());
+    names.get(name).add(id);
+  }
+  feed.drivers.forEach(d=>[d.primary,...d.aliases].forEach(n=>remember(n,d.driverId)));
+  champions.forEach(a=>remember(a.name,a.driverId));
+  function matches(name,award){
+    if(!name||!award)return false;
+    const ids=names.get(teamKey(name));
+    return ids?.size===1&&ids.has(award.driverId);
+  }
+  function constructorName(name){
+    const key=teamKey(name);
+    if(key==='red bull racing')return 'red bull';
+    if(['racing bulls','racing bull','rb'].includes(key))return 'rb';
+    return key;
+  }
+  const principal=champions.find(a=>a.category==='Team Principal'&&a.recipientType==='Driver');
+  divisions.forEach(division=>[...division.teams,...(division.reserveTeams||[])].forEach(t=>{
+    const sameTeam=a=>constructorName(a.team)===constructorName(t.name);
+    const driver=champions.find(a=>a.category==='Driver Championship'&&a.division===t.div&&a.recipientType==='Driver'&&sameTeam(a));
+    t.ownerChampion=!!principal&&sameTeam(principal)&&matches(t.tp,principal);
+    t.constructorChampion=champions.some(a=>a.category==='Division Constructors'&&a.recipientType==='Team'&&a.division===t.div&&sameTeam(a));
+    t.champion1=matches(t.tier1,driver);
+    t.champion2=matches(t.tier2,driver);
+  }));
+}
+
+async function addTeamBadges(divisions,season){
+  try{
+    const feed=await loadTeamHonours();
+    if(feed.publishedSeasons.includes(season)){
+      applyConfirmedBadges(divisions,season,feed);
+      return true;
+    }
+    // The public feed can take a couple of minutes to refresh after closure.
+    registryRequest=null;
+  }catch(e){console.warn('Championship badges unavailable',e.message);}
+  if(season<=27){
+    const legacy=(await loadHistoricalAwards())[String(season)];
+    if(legacy){applyHistoricalAwards(divisions,legacy);return true;}
+  }
+  return false;
+}
+
 async function init(){
   try{
     // Rebuilt season configs remain the source of rosters. The historical
@@ -599,6 +658,8 @@ async function init(){
 
 async function showSeason(s){
   selectedTeamSeason=String(s);
+  const badgeStatus=document.getElementById('badge-status');
+  badgeStatus.hidden=true;
   if(window.F1XLDriverMovements)window.F1XLDriverMovements.show(s);
   document.querySelectorAll('.s-btn').forEach(b=>b.classList.remove('active'));
   const btn=document.getElementById('sbtn-'+s.replace('.','_'));
@@ -606,6 +667,7 @@ async function showSeason(s){
 
   // Check if this is a new-format season (has team_info gids in season config)
   const sc = await loadSeasonConfig(parseFloat(s));
+  if(selectedTeamSeason!==String(s))return;
   const hasNewFormat = sc && (sc['d1_team_info_gid'] || sc['d2_team_info_gid']);
 
   if (hasNewFormat) {
@@ -622,13 +684,22 @@ async function showSeason(s){
       }
       const [definitions,results]=await Promise.all([definitionsPromise,Promise.all(fetches)]);
       const divDataArr = results.map(r => parseS28DataTab(r.rows, r.div,definitions));
-      const current=await getCurrentSeason();
-      if(!current||Number(s)<Number(current)){
-        const awards=await loadHistoricalAwards();
-        applyHistoricalAwards(divDataArr,awards[String(s)]);
-      }
       if(selectedTeamSeason!==String(s))return;
-      document.getElementById('teams-content').innerHTML = renderS28Season(divDataArr, s);
+      const content=document.getElementById('teams-content');
+      content.innerHTML=renderS28Season(divDataArr,s);
+      const current=await getCurrentSeason();
+      const completed=current?Number(s)<current:Number(s)<=Number((await loadConfig()).latest_completed_test_season);
+      if(selectedTeamSeason!==String(s)||!completed)return;
+      badgeStatus.textContent='Loading championship badges…';
+      badgeStatus.hidden=false;
+      const available=await addTeamBadges(divDataArr,Number(s));
+      if(selectedTeamSeason!==String(s))return;
+      if(available){
+        content.innerHTML=renderS28Season(divDataArr,s);
+        badgeStatus.hidden=true;
+      }else{
+        badgeStatus.textContent='Championship badges are temporarily unavailable. Try selecting this season again shortly.';
+      }
     } catch(e) {
       if(selectedTeamSeason!==String(s))return;
       document.getElementById('teams-content').innerHTML=`<div class="loading-msg">Could not load: ${e.message}</div>`;

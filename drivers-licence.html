@@ -251,11 +251,19 @@ function ptsClass(pts){
 }
 
 let BANS_GID = '';
+let finalSeason = null;
 
 async function init(){
   try {
     const cfg = await loadConfig();
-    if(cfg.active_test_season && cfg.test_licences_ready!=='yes'){document.getElementById('content').textContent='Season '+cfg.active_test_season+' licence information is being prepared.';return;}
+    const season=await getCurrentSeason();
+    if(!season && Number(cfg.latest_completed_test_season)>0){
+      finalSeason=Number(cfg.latest_completed_test_season);
+      document.querySelector('.page-header .page-eyebrow').textContent='Season '+finalSeason+' · Final records';
+      document.querySelector('.info-bar').textContent='These are the licence points and outstanding bans recorded at the end of Season '+finalSeason+'.';
+      document.querySelector('.penalty-guide-toggle span').textContent='Season '+finalSeason+' penalty points guide';
+    }
+    if(season && cfg.test_licences_ready!=='yes'){document.getElementById('content').textContent='Season '+season+' licence information is being prepared.';document.getElementById('page-meta').textContent='Season '+season;return;}
     if (cfg['drivers_licence_sheet_id']) SHEET_ID = cfg['drivers_licence_sheet_id'];
     if (cfg['drivers_licence_summary_gid']) GID = cfg['drivers_licence_summary_gid'];
     if (cfg['drivers_licence_bans_gid']) BANS_GID = cfg['drivers_licence_bans_gid'];
@@ -380,7 +388,7 @@ function renderLicenceReviews(reviews){
   const old=document.getElementById('licence-reviews');if(old)old.remove();
   if(!reviews.length)return;
   const box=document.createElement('div');box.id='licence-reviews';box.style.marginBottom='20px';
-  box.innerHTML='<div class="detail-label">Pending admin review</div>'+reviews.map(b=>'<p>'+licenceEscape(b.driver)+' · '+licenceEscape(publicBanReason(b.reason))+'</p>').join('');
+  box.innerHTML='<div class="detail-label">'+(finalSeason?'Pending review at season end':'Pending admin review')+'</div>'+reviews.map(b=>'<p>'+licenceEscape(b.driver)+' · '+licenceEscape(publicBanReason(b.reason))+'</p>').join('');
   document.getElementById('upcoming-bans').after(box);
 }
 
@@ -397,13 +405,13 @@ function renderUpcomingBans(bans){
       <td><span class="pts-value" style="font-size:13px;">D${licenceEscape(b.div)}</span></td>
       <td><span class="driver-name">${licenceEscape(b.driver)}</span></td>
       <td><span style="color:#ff6b6b;font-size:12px;font-weight:500;">${licenceEscape(b.ban)}</span></td>
-      <td>${licenceEscape(b.race||(/qual/i.test(b.ban)?'Next participating qualifying':'Next participating race'))}</td>
+      <td>${licenceEscape(b.race||(finalSeason?'Unscheduled at season end':/qual/i.test(b.ban)?'Next participating qualifying':'Next participating race'))}</td>
       <td><span style="font-size:12px;color:var(--text-muted);">${licenceEscape(b.incurred)}</span></td>
       <td><span style="font-size:12px;color:var(--text-faint);">${licenceEscape(publicBanReason(b.reason))}</span></td>
     </tr>`;
   });
   html += '</tbody></table>';
-  el.innerHTML = `<div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#ff6b6b;margin-bottom:10px;">Upcoming Bans</div>` + html;
+  el.innerHTML = `<div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#ff6b6b;margin-bottom:10px;">${finalSeason?'Outstanding bans at season end':'Upcoming Bans'}</div>` + html;
 }
 
 function showDiv(idx, btn){
