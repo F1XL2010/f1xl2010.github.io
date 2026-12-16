@@ -99,6 +99,7 @@
 
   /* ASR TABS */
   .asr-tab{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:12px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-muted);cursor:pointer;transition:color 0.2s;margin-bottom:-1px;}
+  .asr-panel,#asr-detail>div:nth-child(2){overflow-x:auto;}
   .asr-tab:hover{color:var(--text);}
   .asr-tab.active{color:var(--text);border-bottom-color:var(--green);}
 
@@ -191,7 +192,7 @@
 </div>
 
 <div class="asr-intro">
-  The F1XL All Star Race brings together the top performers from every division at the end of each season. Teams are specially selected and differ from the main season, with a unique points system: 20 points for the winner down to 1 point for 20th. Tracks are chosen at random.
+  The F1XL All Star Race brings together the top performers from every division at the end of each season. Teams are specially selected and differ from the main season, with a unique points system: the winner gets one point for each place on the grid. That’s 22 points on a 22-car grid or 20 on a 20-car grid, down to one for last place. DNF, DNS and DSQ score zero.
 </div>
 
 <div id="asr-detail" style="display:none;">
@@ -215,6 +216,7 @@
 </div>
 
 <div id="season-grid-wrap">
+  <div id="asr-source-status" role="status"></div>
   <div class="season-grid" id="season-grid">
     <div class="loading-msg" style="grid-column:1/-1">Loading...</div>
   </div>
@@ -240,7 +242,7 @@ const teamColors = {
   'mclaren':'#FF8700','mercedes':'#00D2BE','rb':'#1434CB','red bull':'#0600EF',
   'sauber':'#900000','williams':'#005AFF','alpha tauri':'#1434CB','alfa romeo':'#900000',
   'force india':'#FF80C7','toro rosso':'#1434CB','renault':'#FFD700','lotus':'#FFB800',
-  'manor':'#FF0000'
+  'manor':'#FF0000','audi':'#F50537','cadillac':'#C6C6C6'
 };
 
 function getColor(team) {
@@ -317,6 +319,8 @@ function closeDetail() {
 }
 
 async function fetchTab(sheetId, gid) {
+  const e=publishedASRs.get(sheetId);
+  if(e) return publishedRows(e,gid).map(row=>row.map(escapeASR));
   const url = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -328,12 +332,14 @@ async function fetchTab(sheetId, gid) {
 async function loadASRTeams() {
   // Build teams from asr_table_gid (race results tab) + asr_constructors_gid
   const el = document.getElementById('asr-panel-teams');
+  const selected = _currentASR;
   try {
     const [raceRows, consRows] = await Promise.all([
       fetchTab(_currentASR.sheetId, _currentASR.tableGid),
       fetchTab(_currentASR.sheetId, _currentASR.constructorsGid)
     ]);
 
+    if(selected!==_currentASR)return;
     // Race results: header at row 6, Pos=col1, Driver=col3, Team=col4 or col5
     let hIdx = -1;
     for (let i=0;i<raceRows.length;i++) { if(g(raceRows[i],1).toLowerCase()==='pos'){hIdx=i;break;} }
@@ -362,7 +368,7 @@ async function loadASRTeams() {
 
     consData.forEach((row,i) => {
       const team = g(row,3); const pts = Math.floor(parseFloat(g(row,4))||0);
-      const pos = i+1; const color = getColor(team);
+      const pos = publishedASRs.has(selected.sheetId)?g(row,1):i+1; const color = getColor(team);
       const pc = posClass(String(pos));
       const drivers = teamDriversLower[team.toLowerCase()] || [];
       html += `<div style="background:#1a2320;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
@@ -377,7 +383,7 @@ async function loadASRTeams() {
         <div style="padding:10px 14px;">
           ${drivers.map(d=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
             <span style="font-size:12px;">${d.driver}</span>
-            <span style="font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--text-faint);">P${d.pos} · ${d.pts}pts</span>
+            <span style="font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--text-faint);">${/^\d+$/.test(d.pos)?'P':''}${d.pos} · ${d.pts}pts</span>
           </div>`).join('')}
         </div>
       </div>`;
@@ -385,6 +391,7 @@ async function loadASRTeams() {
     html += '</div>';
     el.innerHTML = html;
   } catch(e) {
+    if(selected!==_currentASR)return;
     el.innerHTML = `<div class="loading-msg">Could not load teams: ${e.message}</div>`;
     console.error(e);
   }
@@ -394,8 +401,10 @@ async function loadASRResults() {
   // asr_table_gid = race results tab
   // Structure: header at row 6 (col1=Pos, col3=Driver, col4=Team or col5, col6=Points, col7=Stops, col8=Gap)
   const el = document.getElementById('asr-panel-results');
+  const selected = _currentASR;
   try {
     const rows = await fetchTab(_currentASR.sheetId, _currentASR.tableGid);
+    if(selected!==_currentASR)return;
     let hIdx = -1;
     for (let i=0;i<rows.length;i++) { if(g(rows[i],1).toLowerCase()==='pos'){hIdx=i;break;} }
     if (hIdx<0) { el.innerHTML='<div class="loading-msg">Could not parse results.</div>'; return; }
@@ -413,7 +422,7 @@ async function loadASRResults() {
         <td><span class="res-pos ${pc}">${pos||'—'}</span></td>
         <td><span class="res-driver">${driver}</span></td>
         <td><div style="display:flex;align-items:center;gap:6px;"><div style="width:3px;height:14px;background:${color};border-radius:1px;flex-shrink:0;"></div><span class="res-team">${team}</span></div></td>
-        <td class="res-pts">${pts||'—'}</td>
+        <td class="res-pts">${publishedASRs.has(selected.sheetId)?pts:pts||'—'}</td>
         <td class="res-time">${stops||'—'}</td>
         <td class="res-time">${gap||'—'}</td>
       </tr>`;
@@ -421,6 +430,7 @@ async function loadASRResults() {
     html += '</tbody></table>';
     el.innerHTML = html;
   } catch(e) {
+    if(selected!==_currentASR)return;
     el.innerHTML = `<div class="loading-msg">Could not load results: ${e.message}</div>`;
     console.error(e);
   }
@@ -430,8 +440,10 @@ async function loadASRConstructors() {
   // asr_constructors_gid = Teams Table tab
   // Structure: header at row 1 (col1=Pos, col3=Team, col4=Points, col5=Gap)
   const el = document.getElementById('asr-panel-constructors');
+  const selected = _currentASR;
   try {
     const rows = await fetchTab(_currentASR.sheetId, _currentASR.constructorsGid);
+    if(selected!==_currentASR)return;
     let hIdx = -1;
     for (let i=0;i<rows.length;i++) { if(g(rows[i],1).toLowerCase()==='pos'){hIdx=i;break;} }
     if (hIdx<0) { el.innerHTML='<div class="loading-msg">Could not parse constructors.</div>'; return; }
@@ -440,20 +452,21 @@ async function loadASRConstructors() {
     data.sort((a,b)=>(parseFloat(g(b,4))||0)-(parseFloat(g(a,4))||0));
     let html = '<table class="res-table"><thead><tr><th>Pos</th><th>Team</th><th style="text-align:right">Pts</th><th>Gap</th></tr></thead><tbody>';
     data.forEach((row,i) => {
-      const pos = i+1; const team = g(row,3);
+      const pos = publishedASRs.has(selected.sheetId)?g(row,1):i+1; const team = g(row,3);
       const pts = Math.floor(parseFloat(g(row,4))||0);
       const gap = g(row,5); const color = getColor(team);
       const pc = posClass(String(pos));
       html += `<tr>
         <td><span class="res-pos ${pc}">${pos}</span></td>
         <td><div style="display:flex;align-items:center;gap:6px;"><div style="width:3px;height:14px;background:${color};border-radius:1px;flex-shrink:0;"></div><span class="res-driver">${team}</span></div></td>
-        <td class="res-pts">${pts||'—'}</td>
+        <td class="res-pts">${publishedASRs.has(selected.sheetId)?pts:pts||'—'}</td>
         <td class="res-time">${gap||'—'}</td>
       </tr>`;
     });
     html += '</tbody></table>';
     el.innerHTML = html;
   } catch(e) {
+    if(selected!==_currentASR)return;
     el.innerHTML = `<div class="loading-msg">Could not load constructors: ${e.message}</div>`;
     console.error(e);
   }
@@ -463,8 +476,10 @@ async function loadASRQualifying() {
   // asr_results_gid = Results tab
   // Structure: Qualifying in cols 0-6 (ignore cols 8+), then RACE section below
   const el = document.getElementById('asr-panel-qualifying');
+  const selected = _currentASR;
   try {
     const rows = await fetchTab(_currentASR.sheetId, _currentASR.resultsGid);
+    if(selected!==_currentASR)return;
 
     // Find qualifying header (Pos in col 0)
     let qIdx = -1;
@@ -506,7 +521,7 @@ async function loadASRQualifying() {
             <td><span class="res-pos ${pc}">${pos||'—'}</span></td>
             <td><span class="res-driver">${driver}</span></td>
             <td><div style="display:flex;align-items:center;gap:6px;"><div style="width:3px;height:14px;background:${color};border-radius:1px;flex-shrink:0;"></div><span class="res-team">${team}</span></div></td>
-            <td class="res-pts">${pts||'—'}</td>
+            <td class="res-pts">${publishedASRs.has(selected.sheetId)?pts:pts||'—'}</td>
             <td class="res-time">${stops||'—'}</td>
             <td class="res-time">${gap||'—'}</td>
           </tr>`;
@@ -529,6 +544,7 @@ async function loadASRQualifying() {
 
     el.innerHTML = makeTable('Qualifying', qualiData, 'quali') + makeTable('Race', raceData, 'race');
   } catch(e) {
+    if(selected!==_currentASR)return;
     el.innerHTML = `<div class="loading-msg">Could not load results: ${e.message}</div>`;
     console.error(e);
   }
@@ -536,18 +552,82 @@ async function loadASRQualifying() {
 
 
 // ── SEASON GRID ───────────────────────────────────────────────────────────────
+// Published ASRs share the existing four views. Adapt the public fields here
+// so that earlier seasons retain their original workbook layouts.
+const publishedASRs = new Map();
+const escapeASR = value => String(value ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function publishedRows(e, tab) {
+  if (tab === 'table') return [['','Pos'], ...e.race.map(r =>
+    ['',r.position,'',r.driver,r.team,'',r.points,r.stops,r.time])];
+  if (tab === 'teams') return [['','Pos'], ...e.teams.map(t =>
+    ['',t.position,'',t.team,t.points,t.points - e.teams[0].points])];
+  return [['Pos','','','Driver'], ...e.qualifying.map(r =>
+    [r.position,'','',r.driver,r.team,'',r.time]), ['RACE'], ['Pos','','','Driver'],
+    ...e.race.map(r => [r.position,'','',r.driver,r.team,r.stops,r.time,r.points])];
+}
+
 async function loadASR() {
   const grid = document.getElementById('season-grid');
-  try {
-    const res = await fetch(`https://docs.google.com/spreadsheets/d/${ASR_CONFIG_SHEET_ID}/export?format=csv&gid=${ASR_CONFIG_GID}`);
-    const text = await res.text();
-    const rows = parseCSV(text);
-    if (!rows.length) { grid.innerHTML = '<div class="loading-msg">No data available</div>'; return; }
+  const requested = new URLSearchParams(location.search).get('season');
+  const messages = document.getElementById('asr-source-status');
+  let legacy = [], modern = [], opened = false, checked = false;
+  const errors = [];
+  function show() {
+    const seasons = modern.concat(legacy.filter(r => !publishedASRs.has('portal-'+g(r,0))));
+    if (!seasons.length) return;
+    renderASRCards(grid,seasons);
+    if (checked && !opened && requested && seasons.some(r => g(r,0)===requested)) {
+      opened = true;
+      grid.querySelectorAll('.has-data').forEach(card => {
+        if (card.dataset.season === requested) card.click();
+      });
+    }
+  }
+  async function get(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const res = await fetch(url,{cache:'no-store',signal:controller.signal});
+      if (!res.ok) throw new Error('Source unavailable');
+      return await res.text();
+    } finally { clearTimeout(timer); }
+  }
+  await Promise.all([
+    get(`https://docs.google.com/spreadsheets/d/${ASR_CONFIG_SHEET_ID}/export?format=csv&gid=${ASR_CONFIG_GID}`).then(text => {
+      const rows=parseCSV(text);
+      if (g(rows[0],0)!=='Season') throw new Error('Archive unavailable');
+      legacy=rows.slice(1).filter(r=>g(r,0));
+      show();
+    }).catch(()=>errors.push('Earlier seasons')),
+    get('https://script.google.com/macros/s/AKfycbxJ9JnIwY39k4k8ouva8CPpa6EvQXeKUD1mNGc3JgaNLfVyiATX68925cKaEZDywf36IQ/exec?view=public-asr').then(text => {
+      const data=JSON.parse(text);
+      if (!data.ok || !Array.isArray(data.seasons)) throw new Error('ASR unavailable');
+      modern=data.seasons.map(e=>{
+        if (!/^\d+(?:\.5)?$/.test(e.season)) throw new Error('Invalid ASR season');
+        const key='portal-'+e.season, winner=e.race[0], team=e.teams[0];
+        publishedASRs.set(key,e);
+        return [String(e.season),key,'table','teams','sessions','Yes',e.track,winner.driver,winner.team,team.team,...team.drivers];
+      });
+      show();
+    }).catch(()=>errors.push('Latest ASR results'))
+  ]);
+  checked = true;
+  show();
+  if (!modern.length&&!legacy.length) grid.textContent=errors.length?'':'No results available yet.';
+  if (errors.length) {
+    messages.textContent=errors.join(' and ')+' unavailable. ';
+    const retry=document.createElement('button');
+    retry.className='results-panel-close';retry.textContent='Retry';
+    retry.onclick=()=>location.reload();messages.append(retry);
+  }
+}
 
-    const seasons = rows.slice(1).filter(r => r[0] && r[0].trim());
-
+function renderASRCards(grid,seasons) {
     let html = '';
-    seasons.forEach((row, idx) => {
+    seasons.forEach((raw, idx) => {
+      const row=raw.map(escapeASR);
       const season     = g(row,0);
       const sheetId    = g(row,1);
       const tableGid   = g(row,2);
@@ -564,7 +644,7 @@ async function loadASR() {
       const hasAnyData = champ || constr || track;
       const clickable  = hasData && sheetId && resultsGid;
 
-      const onclickAttr = clickable ? ` onclick="openDetail('${season}','${sheetId}','${tableGid}','${consGid}','${resultsGid}','${track}')"` : '';
+      const onclickAttr = clickable ? ' role="button" tabindex="0"' : '';
       const trackSlug = track ? track.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'') : '';
       const trackBg = trackSlug ? `background-image:linear-gradient(rgba(22,29,27,0.45),rgba(22,29,27,0.45)),url('images/asr/asr_${trackSlug}.webp');background-size:cover;background-position:center;` : '';
       html += `<div class="asr-card${clickable?' has-data':''}" id="asr-card-${idx}"${onclickAttr}>
@@ -598,10 +678,15 @@ async function loadASR() {
     });
 
     grid.innerHTML = html;
-  } catch(e) {
-    grid.innerHTML = `<div class="loading-msg">Could not load data: ${e.message}</div>`;
-    console.error(e);
-  }
+    grid.querySelectorAll('.asr-card').forEach((card,i)=>{
+      const row=seasons[i];
+      card.dataset.season=g(row,0);
+      if (!card.classList.contains('has-data')) return;
+      card.onclick=()=>openDetail(...[0,1,2,3,4,6].map(col=>g(row,col)));
+      card.onkeydown=ev=>{
+        if (ev.key==='Enter'||ev.key===' ') { ev.preventDefault(); card.click(); }
+      };
+    });
 }
 
 loadASR();

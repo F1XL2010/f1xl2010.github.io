@@ -68,7 +68,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
   // The TEST history export changes independently of website deployments.
-  if (url.hostname === 'script.google.com' && ['public-history','track-records'].includes(url.searchParams.get('view'))) {
+  if (url.hostname === 'script.google.com' && ['public-history','track-records','public-asr'].includes(url.searchParams.get('view'))) {
     event.respondWith(fetch(event.request, { cache: 'no-store' }));
     return;
   }
