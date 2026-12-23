@@ -99,6 +99,30 @@ function parseCalendarDate(value){
   return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day?date:null;
 }
 
+// The next season can recruit before it has any published race data.
+function homeSignups(config,season,completed,now){
+  const parts = new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+  }).formatToParts(now);
+  const uk = Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  const stamp = `${uk.year}-${uk.month}-${uk.day}T${uk.hour}:${uk.minute}`;
+  const base = Number(season || completed);
+  const windowFor = n => {
+    const key = 's'+String(n).replace('.','_')+'_applications_uk';
+    const match = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(config[key] || '');
+    if(!match || !parseCalendarDate(match[1]) || !parseCalendarDate(match[2]) || match[1]>match[2])return null;
+    return stamp>=match[1]+'T00:00' && stamp<match[2]+'T'+match[3];
+  };
+  const next = Math.floor(base)+1;
+  if(base && windowFor(next))return `Season ${next} sign-ups now open`;
+  if(!season)return '';
+  const current = windowFor(season);
+  const legacy = (config.signups_open || '').toLowerCase();
+  if(current || (current===null && legacy==='yes'))return `Season ${season} sign-ups now open`;
+  return legacy==='season' ? `Season ${season} underway · Reserve spots still available` : '';
+}
+
 async function init(){
   try {
     const config    = await loadConfig();
@@ -115,8 +139,6 @@ async function init(){
       : (contentSeason ? `Season ${contentSeason} complete · Standings, results and teams` : 'Explore our racing history');
 
     if(!season){
-      document.getElementById('badge-season-text').textContent = contentSeason ? `Season ${contentSeason} complete · Next season coming soon` : 'Next season coming soon';
-      document.getElementById('badge-season').classList.add('visible');
       const standingsLink=document.getElementById('home-standings-link');standingsLink.href='past-seasons.html';
       document.getElementById('home-standings-label').textContent=contentSeason?'Season '+contentSeason:'Archive';
       document.getElementById('home-standings-title').textContent='Past standings';
@@ -124,14 +146,23 @@ async function init(){
       document.getElementById('home-teams-label').textContent=contentSeason?'Season '+contentSeason:'Archive';
     }
     // ── Sign-ups badge ──────────────────────────────────────────────────────
-    const signupsVal = (config['signups_open'] || '').toLowerCase();
-    if(signupsVal === 'yes' && season){
-      document.getElementById('badge-signups-text').textContent = `Sign-ups open · Season ${season}`;
-      document.getElementById('badge-signups').classList.add('visible');
-    } else if(signupsVal === 'season' && season){
-      document.getElementById('badge-signups-text').textContent = `Season ${season} underway · Reserve spots still available`;
-      document.getElementById('badge-signups').classList.add('visible');
+    function refreshSignups(){
+      const message = homeSignups(config,season,contentSeason,new Date());
+      document.getElementById('badge-signups-text').textContent = message;
+      document.getElementById('badge-signups').classList.toggle('visible',!!message);
+      if(!season){
+        document.getElementById('badge-season-text').textContent = message ? '' :
+          (contentSeason ? `Season ${contentSeason} complete · Next season coming soon` : 'Next season coming soon');
+        document.getElementById('badge-season').classList.toggle('visible',!message);
+      }
     }
+    refreshSignups();
+    // Recheck the saved dates on the minute without polling Google Sheets.
+    function tick(){
+      setTimeout(()=>{refreshSignups();tick();},60000-Date.now()%60000);
+    }
+    tick();
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSignups();});
 
     // ── Season start date badge ─────────────────────────────────────────────
     // Read R1 date from D1 calendar GID
