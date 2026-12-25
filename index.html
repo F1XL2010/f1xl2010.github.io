@@ -37,6 +37,8 @@
     @media(max-width:600px){#f1xl-centred-home .ch-top{padding-inline:20px}#f1xl-centred-home .ch-top-brand img{width:95px}#f1xl-centred-home .ch-hero{padding:26px 20px 22px}#f1xl-centred-home .ch-logo{width:min(var(--ch-logo),100%);max-width:420px;margin-bottom:13px}#f1xl-centred-home .ch-slogan{font-size:42px;letter-spacing:-.3px;margin:0 0 17px;line-height:1.1}#f1xl-centred-home h1{font-size:25px;max-width:400px;margin:0 auto 17px}#f1xl-centred-home .ch-statuses{gap:8px;margin-bottom:17px}#f1xl-centred-home .ch-status{font-size:11px;padding:7px 10px;min-height:34px}#f1xl-centred-home .ch-description{font-size:15px;line-height:1.65;text-align:left}#f1xl-centred-home .ch-practical{font-size:12px;line-height:1.7;margin-top:10px;text-align:left}#f1xl-centred-home .ch-actions{grid-template-columns:1fr;gap:10px;margin:22px auto 18px}#f1xl-centred-home .ch-action{min-height:51px;font-size:17px;padding:13px 22px}#f1xl-centred-home .ch-socials{gap:8px;max-width:400px;margin-inline:auto}#f1xl-centred-home .ch-social{min-height:44px;padding:9px 11px;font-size:11px}#f1xl-centred-home .ch-social img{width:17px;height:17px}#f1xl-centred-home .ch-current{padding:0 20px 25px}#f1xl-centred-home .ch-section-top{padding:17px 0 14px;align-items:flex-start;gap:10px}#f1xl-centred-home .ch-section-top h2{font-size:25px}#f1xl-centred-home .ch-section-top p{font-size:11px;line-height:1.6;text-align:right}#f1xl-centred-home .ch-current-grid{grid-template-columns:1fr;gap:12px}#f1xl-centred-home .ch-current-card{min-height:0;padding:18px 20px;position:relative}#f1xl-centred-home .ch-current-card h3{font-size:29px;padding-right:20px}#f1xl-centred-home .ch-card-season{font-size:11px;margin-bottom:7px}#f1xl-centred-home .ch-card-context{font-size:13px;padding-right:20px}#f1xl-centred-home .ch-card-bottom{padding-top:10px;font-size:12px}#f1xl-centred-home .ch-current.ch-simple .ch-current-card{min-height:101px}#f1xl-centred-home .ch-footer{padding:17px 20px;gap:12px}#f1xl-centred-home .ch-footer-links{gap:18px}#f1xl-centred-home .ch-footer-links a,#f1xl-centred-home .ch-footer-links button{min-height:40px;display:inline-flex;align-items:center}#f1xl-centred-home .ch-scene{background-position:55% 60%}}
     @media(max-width:380px){#f1xl-centred-home .ch-slogan{font-size:34px}#f1xl-centred-home .ch-social span{display:none}#f1xl-centred-home .ch-social{width:44px;padding:10px}#f1xl-centred-home .ch-socials{gap:7px}#f1xl-centred-home h1{font-size:24px}}
     @media(max-width:300px){#f1xl-centred-home .ch-slogan{font-size:29px}#f1xl-centred-home .ch-hero,#f1xl-centred-home .ch-current{padding-left:16px;padding-right:16px}#f1xl-centred-home .ch-section-top{display:block}#f1xl-centred-home .ch-section-top p{text-align:left;margin-top:5px}}
+    #f1xl-centred-home .ch-scene{isolation:isolate}
+    #ch-snow{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
     @media(prefers-reduced-motion:reduce){#f1xl-centred-home *{transition:none!important}}
 
 #f1xl-centred-home{min-height:100vh;display:flex;flex-direction:column}#f1xl-centred-home .ch-scene{flex:1}#f1xl-centred-home .ch-status{display:none}#f1xl-centred-home .ch-status.visible{display:inline-flex}#f1xl-centred-home .ch-statuses:not(:has(.visible)){margin-bottom:0}#f1xl-centred-home .ch-top-brand{min-height:44px}#f1xl-centred-home .ch-nav>a,#f1xl-centred-home .ch-nav summary{min-height:44px;display:flex;align-items:center}
@@ -61,6 +63,7 @@
     <details class="ch-mobile"><summary aria-label="Open navigation">Menu ☰</summary><nav class="ch-mobile-panel" aria-label="Mobile navigation"><a href="/index.html">Home</a><a href="/standings.html">Current Season</a><a href="/results.html">Results</a><a href="/past-seasons.html">Past Seasons</a><a href="/asr.html">All Star Race</a><a href="/teams.html">Teams</a><a href="/ticket-outcomes.html">Ticket Outcomes</a><a href="/drivers-licence.html">Drivers Licence</a><a href="/schedule.html">Schedule</a><a href="/hall-of-fame.html">Hall of Fame</a><a href="/hall-of-records.html">Hall of Records</a><a href="/team-histories.html">Team Histories</a><a href="/track-records.html">Track Records</a><a href="/applications.html">Applications</a><a href="/league-rules.html">League Rules</a><a href="/faq.html">FAQ</a><a href="/merch.html">Merch</a><a href="/music.html">Music</a></nav></details>
   </header>
   <main class="ch-scene">
+    <canvas id="ch-snow" aria-hidden="true" hidden></canvas>
     <section class="ch-hero" aria-label="Welcome to F1XL">
       <img class="ch-logo" src="/TRANSPARENT.png" width="893" height="261" alt="F1XL">
       <p class="ch-slogan"><span>Sign up.</span> <span>Join in.</span> <span class="ch-race">Race.</span></p>
@@ -83,10 +86,79 @@
       </div>
     </section>
   </main>
-  <footer class="ch-footer"><p><strong>F1XL</strong> Casual F1 league racing since 2010.</p><div class="ch-footer-links"><a href="/league-rules.html">League rules</a><a href="/faq.html">FAQs</a><button type="button" id="ch-install-open" hidden>Add to home screen ↗</button></div></footer>
+  <footer class="ch-footer"><p><strong>F1XL</strong> Casual F1 league racing since 2010.</p><div class="ch-footer-links"><a href="/league-rules.html">League rules</a><a href="/faq.html">FAQs</a><button type="button" id="ch-snow-toggle" hidden>Hide snow</button><button type="button" id="ch-install-open" hidden>Add to home screen ↗</button></div></footer>
   <dialog id="ch-install-dialog" aria-labelledby="ch-install-title"><h2 id="ch-install-title">F1XL on your home screen</h2><p>On iPhone or iPad, open F1XL in Safari, tap Share, then choose <strong>Add to Home Screen</strong>. On Android, open your browser menu and choose <strong>Install app</strong> or <strong>Add to home screen</strong>.</p><button type="button" id="ch-install-close">Got it</button></dialog>
 </div>
 
+<script>
+// Festive backdrop only, from 1 December through New Year's Day.
+(() => {
+  const today = new Date();
+  if (today.getMonth() !== 11 && !(today.getMonth() === 0 && today.getDate() === 1)) return;
+  const canvas = document.getElementById('ch-snow');
+  const toggle = document.getElementById('ch-snow-toggle');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let off = false, frame, last = 0, width, height, flakes;
+  try { off = localStorage.getItem('f1xl-hide-snow') === 'yes'; } catch {}
+
+  function resize() {
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#f5fbff';
+    flakes = Array.from({length: Math.min(230, Math.ceil(width * height / 6300))}, () => ({
+      x: Math.random() * width, y: Math.random() * height,
+      depth: Math.random() ** 2, phase: Math.random() * Math.PI * 2
+    }));
+  }
+
+  function fall(now) {
+    frame = requestAnimationFrame(fall);
+    if (now - last < 32) return;
+    const dt = Math.min(now - last, 80) / 1000;
+    last = now;
+    ctx.clearRect(0, 0, width, height);
+    for (const f of flakes) {
+      const sway = Math.sin(now * 0.001 + f.phase);
+      f.x += (9 + sway * 19) * dt;
+      f.y += (28 + f.depth * 58) * dt;
+      if (f.y > height + 5) { f.y = -5; f.x = Math.random() * width; }
+      if (f.x > width + 5) f.x = -5;
+      ctx.globalAlpha = 0.32 + f.depth * 0.48 + sway * 0.09;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 0.8 + f.depth * 2.1, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+
+  function update() {
+    cancelAnimationFrame(frame);
+    toggle.hidden = motion.matches;
+    toggle.textContent = off ? 'Show snow' : 'Hide snow';
+    canvas.hidden = off || motion.matches;
+    if (canvas.hidden || document.hidden) return;
+    resize();
+    frame = requestAnimationFrame(fall);
+  }
+  toggle.addEventListener('click', () => {
+    off = !off;
+    try { localStorage.setItem('f1xl-hide-snow', off ? 'yes' : 'no'); } catch {}
+    update();
+  });
+  motion.addEventListener('change', update);
+  document.addEventListener('visibilitychange', update);
+  const observer = new ResizeObserver(() => {
+    if (!canvas.hidden && !document.hidden) resize();
+  });
+  observer.observe(canvas.parentElement);
+  update();
+})();
+</script>
 <script src="config.js?v=launch-proposal-20261105-r4"></script>
 <script>
 function parseCalendarDate(value){
